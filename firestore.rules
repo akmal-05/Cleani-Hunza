@@ -1,0 +1,213 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'akmal.aleee@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidReport(data) {
+      return data.keys().hasAll(['id', 'spot', 'village', 'note', 'beforePhoto', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'spot', 'village', 'landmark', 'lat', 'lng', 'note',
+          'beforePhoto', 'afterPhoto', 'status',
+          'submittedByVolunteerId', 'cleanedByVolunteerId',
+          'rejectionReason', 'rejectedAt', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.spot is string && data.spot.size() >= 1 && data.spot.size() <= 140 &&
+        data.village is string && data.village.size() >= 1 && data.village.size() <= 80 &&
+        data.note is string && data.note.size() <= 600 &&
+        data.beforePhoto is string && data.beforePhoto.size() >= 1 && data.beforePhoto.size() <= 200000 &&
+        data.status in ['not_cleaned', 'waiting_approval', 'cleaned'] &&
+        (!('landmark' in data) || data.landmark == null || (data.landmark is string && data.landmark.size() <= 160)) &&
+        (!('lat' in data) || data.lat == null || (data.lat is number && data.lat >= -90 && data.lat <= 90)) &&
+        (!('lng' in data) || data.lng == null || (data.lng is number && data.lng >= -180 && data.lng <= 180)) &&
+        (!('afterPhoto' in data) || data.afterPhoto == null || (data.afterPhoto is string && data.afterPhoto.size() <= 200000)) &&
+        (!('submittedByVolunteerId' in data) || data.submittedByVolunteerId == null || isValidId(data.submittedByVolunteerId)) &&
+        (!('cleanedByVolunteerId' in data) || data.cleanedByVolunteerId == null || isValidId(data.cleanedByVolunteerId)) &&
+        (!('rejectionReason' in data) || data.rejectionReason == null || (data.rejectionReason is string && data.rejectionReason.size() <= 280)) &&
+        (!('rejectedAt' in data) || data.rejectedAt == null || data.rejectedAt is timestamp || (data.rejectedAt is string && data.rejectedAt.size() <= 64)) &&
+        (data.createdAt is timestamp || (data.createdAt is string && data.createdAt.size() <= 64)) &&
+        (data.updatedAt is timestamp || (data.updatedAt is string && data.updatedAt.size() <= 64));
+    }
+
+    function isPublicReportCreate(data, reportId) {
+      return data.id == reportId &&
+        data.status == 'not_cleaned' &&
+        (!('afterPhoto' in data) || data.afterPhoto == null) &&
+        (!('submittedByVolunteerId' in data) || data.submittedByVolunteerId == null) &&
+        (!('cleanedByVolunteerId' in data) || data.cleanedByVolunteerId == null) &&
+        (!('rejectionReason' in data) || data.rejectionReason == null) &&
+        data.createdAt == request.time &&
+        data.updatedAt == request.time;
+    }
+
+    function isVolunteerAfterPhotoSubmit() {
+      return existing().status == 'not_cleaned' &&
+        incoming().status == 'waiting_approval' &&
+        incoming().id == existing().id &&
+        incoming().spot == existing().spot &&
+        incoming().village == existing().village &&
+        incoming().beforePhoto == existing().beforePhoto &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().afterPhoto is string &&
+        incoming().afterPhoto.size() >= 1 &&
+        incoming().afterPhoto.size() <= 200000 &&
+        incoming().submittedByVolunteerId is string &&
+        isValidId(incoming().submittedByVolunteerId) &&
+        (!('rejectionReason' in incoming()) || incoming().rejectionReason == null) &&
+        (!('rejectedAt' in incoming()) || incoming().rejectedAt == null) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'afterPhoto', 'submittedByVolunteerId', 'rejectionReason', 'rejectedAt', 'updatedAt'
+        ]);
+    }
+
+    function isValidVolunteerPublic(data) {
+      return data.keys().hasAll([
+          'id', 'firstName', 'village', 'points', 'cleanupsCount', 'streakDays',
+          'isUnder18', 'parentPermission', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'firstName', 'village', 'points', 'cleanupsCount', 'streakDays',
+          'profilePhoto', 'isUnder18', 'parentPermission', 'ownerUid', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.firstName is string && data.firstName.size() >= 1 && data.firstName.size() <= 60 &&
+        data.village is string && data.village.size() >= 1 && data.village.size() <= 80 &&
+        data.points is number && data.points >= 0 && data.points <= 1000000 &&
+        data.cleanupsCount is number && data.cleanupsCount >= 0 && data.cleanupsCount <= 100000 &&
+        data.streakDays is number && data.streakDays >= 0 && data.streakDays <= 3650 &&
+        data.isUnder18 is bool &&
+        data.parentPermission is bool &&
+        (!data.isUnder18 || data.parentPermission == true) &&
+        (!('profilePhoto' in data) || data.profilePhoto == null || (data.profilePhoto is string && data.profilePhoto.size() <= 180000)) &&
+        (!('ownerUid' in data) || data.ownerUid == null || isValidId(data.ownerUid)) &&
+        (data.createdAt is timestamp || (data.createdAt is string && data.createdAt.size() <= 64)) &&
+        (data.updatedAt is timestamp || (data.updatedAt is string && data.updatedAt.size() <= 64));
+    }
+
+    function isValidVolunteerPrivate(data) {
+      return data.keys().hasAll(['volunteerId', 'phone', 'createdAt']) &&
+        data.keys().hasOnly(['volunteerId', 'phone', 'ownerUid', 'createdAt']) &&
+        isValidId(data.volunteerId) &&
+        data.phone is string && data.phone.size() >= 6 && data.phone.size() <= 30 &&
+        (!('ownerUid' in data) || data.ownerUid == null || isValidId(data.ownerUid)) &&
+        (data.createdAt is timestamp || (data.createdAt is string && data.createdAt.size() <= 64));
+    }
+
+    function isValidPlace(data) {
+      return data.keys().hasAll(['id', 'name', 'village', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'name', 'village', 'updatedAt']) &&
+        isValidId(data.id) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.village is string && data.village.size() >= 1 && data.village.size() <= 80 &&
+        (data.updatedAt is timestamp || (data.updatedAt is string && data.updatedAt.size() <= 64));
+    }
+
+    function isValidAppConfig(data) {
+      return data.keys().hasAll(['updatedAt']) &&
+        data.keys().hasOnly(['seeded', 'welcomePhoto', 'reportPhoto', 'publicPhoto', 'updatedAt']) &&
+        (!('seeded' in data) || data.seeded is bool) &&
+        (!('welcomePhoto' in data) || data.welcomePhoto == null || (data.welcomePhoto is string && data.welcomePhoto.size() <= 200000)) &&
+        (!('reportPhoto' in data) || data.reportPhoto == null || (data.reportPhoto is string && data.reportPhoto.size() <= 200000)) &&
+        (!('publicPhoto' in data) || data.publicPhoto == null || (data.publicPhoto is string && data.publicPhoto.size() <= 200000)) &&
+        (data.updatedAt is timestamp || (data.updatedAt is string && data.updatedAt.size() <= 64));
+    }
+
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    match /reports/{reportId} {
+      allow get, list: if true;
+      allow create: if isValidId(reportId) && isValidReport(incoming()) && (
+        isAdmin() || isPublicReportCreate(incoming(), reportId)
+      );
+      allow update: if isValidId(reportId) && isValidReport(incoming()) && (
+        isAdmin() || isVolunteerAfterPhotoSubmit()
+      );
+      allow delete: if isValidId(reportId) && isAdmin();
+    }
+
+    match /volunteers/{volunteerId} {
+      allow get, list: if true;
+      allow create: if isValidId(volunteerId) && isValidVolunteerPublic(incoming()) && (
+        isAdmin() || (
+          incoming().id == volunteerId &&
+          incoming().points == 0 &&
+          incoming().cleanupsCount == 0 &&
+          incoming().streakDays == 1 &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (!('ownerUid' in incoming()) || (isVerifiedUser() && incoming().ownerUid == request.auth.uid))
+        )
+      );
+      allow update: if isValidId(volunteerId) && isAdmin() && isValidVolunteerPublic(incoming());
+      allow delete: if isValidId(volunteerId) && isAdmin();
+    }
+
+    match /volunteerPrivate/{volunteerId} {
+      allow get: if isValidId(volunteerId) && (
+        isAdmin() || (isVerifiedUser() && existing().ownerUid == request.auth.uid)
+      );
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.ownerUid == request.auth.uid);
+      allow create: if isValidId(volunteerId) && isValidVolunteerPrivate(incoming()) && (
+        isAdmin() || (
+          incoming().volunteerId == volunteerId &&
+          incoming().createdAt == request.time &&
+          (!('ownerUid' in incoming()) || (isVerifiedUser() && incoming().ownerUid == request.auth.uid))
+        )
+      );
+      allow update, delete: if isValidId(volunteerId) && isAdmin();
+    }
+
+    match /places/{placeId} {
+      allow get, list: if true;
+      allow create, update: if isValidId(placeId) && isAdmin() && isValidPlace(incoming());
+      allow delete: if isValidId(placeId) && isAdmin();
+    }
+
+    match /appConfig/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if isAdmin();
+      allow create, update: if isValidId(docId) && isAdmin() && isValidAppConfig(incoming());
+      allow delete: if isValidId(docId) && isAdmin();
+    }
+
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isVerifiedUser() && (request.auth.uid == uid || isAdmin());
+      allow list, create, update, delete: if isAdmin();
+    }
+  }
+}

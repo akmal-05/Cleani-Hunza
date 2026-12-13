@@ -1,0 +1,258 @@
+{
+  "entities": {
+    "Report": {
+      "title": "Report",
+      "description": "A litter report and cleanup lifecycle record in Hunza.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "spot": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "village": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "landmark": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "lat": {
+          "type": "number"
+        },
+        "lng": {
+          "type": "number"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "beforePhoto": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200000
+        },
+        "afterPhoto": {
+          "type": "string",
+          "maxLength": 200000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["not_cleaned", "waiting_approval", "cleaned"]
+        },
+        "submittedByVolunteerId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "cleanedByVolunteerId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "rejectionReason": {
+          "type": "string",
+          "maxLength": 280
+        },
+        "rejectedAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "spot", "village", "note", "beforePhoto", "status", "createdAt", "updatedAt"]
+    },
+    "VolunteerPublic": {
+      "title": "VolunteerPublic",
+      "description": "Public leaderboard and cleanup stats for a volunteer (no phone numbers).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "firstName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "village": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "points": {
+          "type": "number"
+        },
+        "cleanupsCount": {
+          "type": "number"
+        },
+        "streakDays": {
+          "type": "number"
+        },
+        "profilePhoto": {
+          "type": "string",
+          "maxLength": 180000
+        },
+        "isUnder18": {
+          "type": "boolean"
+        },
+        "parentPermission": {
+          "type": "boolean"
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "firstName", "village", "points", "cleanupsCount", "streakDays", "isUnder18", "parentPermission", "createdAt", "updatedAt"]
+    },
+    "VolunteerPrivate": {
+      "title": "VolunteerPrivate",
+      "description": "Private PII record containing a volunteer phone number, readable only by Admin or the verified account owner.",
+      "type": "object",
+      "properties": {
+        "volunteerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 30
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["volunteerId", "phone", "createdAt"]
+    },
+    "Place": {
+      "title": "Place",
+      "description": "A named cleanup spot in a Hunza village.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "village": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "name", "village", "updatedAt"]
+    },
+    "AppConfig": {
+      "title": "AppConfig",
+      "description": "Shared cloud configuration including header photos and seed status.",
+      "type": "object",
+      "properties": {
+        "seeded": {
+          "type": "boolean"
+        },
+        "welcomePhoto": {
+          "type": "string",
+          "maxLength": 200000
+        },
+        "reportPhoto": {
+          "type": "string",
+          "maxLength": 200000
+        },
+        "publicPhoto": {
+          "type": "string",
+          "maxLength": 200000
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["updatedAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Explicit admin membership document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/Report" },
+      "description": "Litter reports and cleanup verification status across Hunza."
+    },
+    "/volunteers/{volunteerId}": {
+      "schema": { "$ref": "#/entities/VolunteerPublic" },
+      "description": "Public volunteer profiles and points for leaderboards (excludes phone numbers)."
+    },
+    "/volunteerPrivate/{volunteerId}": {
+      "schema": { "$ref": "#/entities/VolunteerPrivate" },
+      "description": "Private volunteer phone numbers restricted to Admin and verified owner."
+    },
+    "/places/{placeId}": {
+      "schema": { "$ref": "#/entities/Place" },
+      "description": "Known Hunza litter hotspots managed by admins."
+    },
+    "/appConfig/{docId}": {
+      "schema": { "$ref": "#/entities/AppConfig" },
+      "description": "App-wide metadata and optional custom header banner URLs."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized admin user registry."
+    }
+  }
+}

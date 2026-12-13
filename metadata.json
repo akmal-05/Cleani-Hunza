@@ -1,0 +1,6 @@
+{
+  "name": "Clean Hunza",
+  "description": "See it, snap it, clean it. A community litter reporting and cleanup prototype for Hunza, Pakistan.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
